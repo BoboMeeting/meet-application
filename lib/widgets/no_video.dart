@@ -13,7 +13,7 @@ class NoVideoWidget extends StatelessWidget {
         child: LayoutBuilder(
           builder: (ctx, constraints) => Icon(
             Icons.videocam_off_outlined,
-            color: LKColors.lkBlue,
+            color: LKColors.primaryBright,
             size: math.min(constraints.maxHeight, constraints.maxWidth) * 0.3,
           ),
         ),

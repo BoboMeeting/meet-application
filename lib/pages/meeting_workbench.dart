@@ -372,7 +372,6 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
             ],
             icon: const Icon(Icons.settings_outlined),
           ),
-          backgroundColor: LKColors.neutral800,
           shape: const Border(
             bottom: BorderSide(color: LKColors.border),
           ),
@@ -414,8 +413,8 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
         floatingActionButton: !_showHistory
             ? FloatingActionButton.extended(
                 onPressed: _openCreatePage,
-                backgroundColor: LKColors.lkAccentDark,
-                foregroundColor: LKColors.primaryFgDark,
+                backgroundColor: LKColors.primary,
+                foregroundColor: Colors.white,
                 icon: const Icon(Icons.add),
                 label: const Text('预约会议'),
               )
@@ -484,7 +483,7 @@ class _InProgressBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: LKColors.emerald400.withValues(alpha: 0.12),
           border: Border.all(color: LKColors.emerald400.withValues(alpha: 0.5)),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
@@ -569,7 +568,7 @@ class _RoomCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: LKColors.surface,
         border: Border.all(color: LKColors.border),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -588,7 +587,7 @@ class _RoomCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: badge.color.withValues(alpha: 0.15),
                           border: Border.all(color: badge.color.withValues(alpha: 0.6)),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -696,12 +695,14 @@ class _JoinButton extends StatelessWidget {
         onPressed: null,
         icon: const Icon(Icons.check, size: 16),
         label: const Text('已结束'),
+        style: _compactButtonStyle(),
       );
     }
     return ElevatedButton.icon(
       onPressed: onJoin,
       icon: const Icon(Icons.login, size: 16),
       label: const Text('加入会议'),
+      style: _compactButtonStyle(),
     );
   }
 }
@@ -719,9 +720,16 @@ class _CancelButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: LKColors.destructiveDark,
           side: BorderSide(color: LKColors.destructiveDark.withValues(alpha: 0.6)),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         ),
       );
 }
+
+/// 卡片内紧凑按钮样式：弱化高度与字号，避免压过卡片标题。
+ButtonStyle _compactButtonStyle() => ElevatedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    );
 
 /// 根据房间状态计算徽章文案与颜色。
 _StatusBadge _statusBadge(RoomSummary r, DateTime now) {
@@ -729,15 +737,15 @@ _StatusBadge _statusBadge(RoomSummary r, DateTime now) {
     case RoomStatus.scheduled:
       // 已预约但距开始不足 15 分钟 → 即将开始
       if (r.isStartingSoon(now)) {
-        return const _StatusBadge('即将开始', Colors.amber);
+        return const _StatusBadge('即将开始', LKColors.amber400);
       }
-      return _StatusBadge(r.statusStr.isEmpty ? '已预约' : r.statusStr, LKColors.lkAccentDark);
+      return _StatusBadge(r.statusStr.isEmpty ? '已预约' : r.statusStr, LKColors.primaryBright);
     case RoomStatus.open:
       if (r.isInProgress) {
         return const _StatusBadge('进行中', LKColors.emerald400);
       }
       if (r.isStartingSoon(now)) {
-        return const _StatusBadge('即将开始', Colors.amber);
+        return const _StatusBadge('即将开始', LKColors.amber400);
       }
       return _StatusBadge(r.statusStr.isEmpty ? '待开始' : r.statusStr, LKColors.textSecondary);
     case RoomStatus.closed:

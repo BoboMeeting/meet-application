@@ -125,7 +125,7 @@ class _MessagesPanelState extends State<MessagesPanel> {
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'Messages',
+                      '消息',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -137,7 +137,7 @@ class _MessagesPanelState extends State<MessagesPanel> {
                   ),
                   if (widget.onClose != null)
                     IconButton(
-                      tooltip: 'Close messages',
+                      tooltip: '关闭消息',
                       icon: const Icon(Icons.close, size: 18),
                       onPressed: widget.onClose,
                     ),
@@ -149,7 +149,7 @@ class _MessagesPanelState extends State<MessagesPanel> {
               child: widget.messages.isEmpty
                   ? Center(
                       child: Text(
-                        'No messages yet',
+                        '暂无消息',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: LKColors.textSecondary,
                             ),
@@ -178,7 +178,7 @@ class _MessagesPanelState extends State<MessagesPanel> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => widget.onSend(),
                       decoration: const InputDecoration(
-                        hintText: 'Send a room message',
+                        hintText: '输入消息…',
                         filled: true,
                         fillColor: LKColors.surfaceAlt,
                         border: OutlineInputBorder(
@@ -202,7 +202,7 @@ class _MessagesPanelState extends State<MessagesPanel> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
-                    tooltip: 'Send message',
+                    tooltip: '发送消息',
                     icon: const Icon(Icons.send),
                     onPressed: widget.onSend,
                   ),

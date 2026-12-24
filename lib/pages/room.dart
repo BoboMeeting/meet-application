@@ -177,7 +177,7 @@ class _RoomPageState extends State<RoomPage> {
       if (!mounted) return;
       setState(() {
         _isReconnecting = true;
-        _reconnectStatus = 'Reconnecting media';
+        _reconnectStatus = '媒体重连中';
       });
     })
     ..on<RoomResumingEvent>((event) {
@@ -185,7 +185,7 @@ class _RoomPageState extends State<RoomPage> {
       if (!mounted) return;
       setState(() {
         _isReconnecting = true;
-        _reconnectStatus = 'Resuming signal';
+        _reconnectStatus = '信号恢复中';
       });
     })
     ..on<RoomReconnectedEvent>((event) {
@@ -225,7 +225,7 @@ class _RoomPageState extends State<RoomPage> {
       if (!mounted) return;
       setState(() {
         _isReconnecting = true;
-        _reconnectStatus = 'Reconnect attempt ${event.attempt}/${event.maxAttemptsRetry}';
+        _reconnectStatus = '重连尝试 ${event.attempt}/${event.maxAttemptsRetry}';
       });
     })
     ..on<LocalTrackSubscribedEvent>((event) {
@@ -550,7 +550,7 @@ class _RoomPageState extends State<RoomPage> {
   Widget _buildStage() => LayoutBuilder(
         builder: (context, constraints) {
           if (participantTracks.isEmpty) {
-            return const Center(child: Text('Waiting for participants'));
+            return const Center(child: Text('等待参与者加入…'));
           }
 
           final focusedTrack = _focusedTrack();
@@ -692,8 +692,8 @@ class _RoomHeader extends StatelessWidget {
                 Text(
                   [
                     localIdentity,
-                    '$participantCount participant${participantCount == 1 ? '' : 's'}',
-                    if (connectedFor != null) '${connectedFor.inSeconds}s connected',
+                    '$participantCount 人',
+                    if (connectedFor != null) '已连接 ${connectedFor.inSeconds}s',
                     if (serverDetails.isNotEmpty) serverDetails,
                   ].join(' / '),
                   overflow: TextOverflow.ellipsis,
@@ -705,9 +705,9 @@ class _RoomHeader extends StatelessWidget {
             ),
           ),
           _StatusPill(
-            label: reconnectStatus ?? (isReconnecting ? 'Reconnecting' : 'Connected'),
+            label: reconnectStatus ?? (isReconnecting ? '重连中' : '已连接'),
             icon: isReconnecting ? Icons.sync : Icons.check_circle,
-            color: isReconnecting ? Colors.orange : LKColors.lkGreen,
+            color: isReconnecting ? LKColors.amber400 : LKColors.lkGreen,
           ),
         ],
       ),
@@ -879,7 +879,7 @@ class _ParticipantTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: IconButton(
-                    tooltip: selected ? 'Clear focus' : 'Focus participant',
+                    tooltip: selected ? '取消聚焦' : '聚焦参与者',
                     icon: Icon(
                       selected ? Icons.fullscreen_exit : Icons.center_focus_strong,
                     ),
@@ -898,7 +898,7 @@ class _ParticipantTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'FOCUSED',
+                      '聚焦中',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,

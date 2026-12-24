@@ -122,7 +122,7 @@ abstract class _ParticipantWidgetState<T extends ParticipantWidget> extends Stat
         foregroundDecoration: BoxDecoration(
           border: widget.participant.isSpeaking && !isScreenShare
               ? Border.all(
-                  width: 5,
+                  width: 3,
                   color: LKColors.lkBlue,
                 )
               : null,

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -10,7 +9,7 @@ import 'package:livekit_client/livekit_client.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../exts.dart';
-import 'rpc_test_sheet.dart';
+import '../theme.dart';
 
 class ControlsWidget extends StatefulWidget {
   //
@@ -43,8 +42,6 @@ class _ControlsWidgetState extends State<ControlsWidget> {
 
   bool _speakerphoneOn = AudioManager.instance.isSpeakerOutputPreferred;
 
-  final _rpcController = RpcTestController();
-
   @override
   void initState() {
     super.initState();
@@ -61,7 +58,6 @@ class _ControlsWidgetState extends State<ControlsWidget> {
   void dispose() {
     unawaited(_subscription?.cancel());
     participant.removeListener(_onChange);
-    _rpcController.dispose();
     super.dispose();
   }
 
@@ -77,11 +73,6 @@ class _ControlsWidgetState extends State<ControlsWidget> {
   void _onChange() {
     // trigger refresh
     setState(() {});
-  }
-
-  void _unpublishAll() async {
-    final result = await context.showUnPublishDialog();
-    if (result == true) await participant.unpublishAllTracks();
   }
 
   bool get isMuted => participant.isMuted;
@@ -229,89 +220,27 @@ class _ControlsWidgetState extends State<ControlsWidget> {
     if (result == true) await widget.room.disconnect();
   }
 
-  void _onTapUpdateSubscribePermission() async {
-    final result = await context.showSubscribePermissionDialog();
-    if (result != null) {
-      try {
-        widget.room.localParticipant?.setTrackSubscriptionPermissions(
-          allParticipantsAllowed: result,
-        );
-      } catch (error) {
-        if (!mounted) return;
-        await context.showErrorDialog(error);
-      }
-    }
-  }
-
-  void _onTapSimulateScenario() async {
-    final result = await context.showSimulateScenarioDialog();
-    if (result != null) {
-      print('${result}');
-
-      if (SimulateScenarioResult.e2eeKeyRatchet == result) {
-        await widget.room.e2eeManager?.ratchetKey();
-      }
-
-      if (SimulateScenarioResult.participantMetadata == result) {
-        await widget.room.localParticipant?.setMetadata(
-          'new metadata ${widget.room.localParticipant?.identity}',
-        );
-      }
-
-      if (SimulateScenarioResult.participantName == result) {
-        await widget.room.localParticipant?.setName(
-          'new name for ${widget.room.localParticipant?.identity}',
-        );
-      }
-
-      await widget.room.sendSimulateScenario(
-        speakerUpdate: result == SimulateScenarioResult.speakerUpdate ? 3 : null,
-        signalReconnect: result == SimulateScenarioResult.signalReconnect ? true : null,
-        fullReconnect: result == SimulateScenarioResult.fullReconnect ? true : null,
-        nodeFailure: result == SimulateScenarioResult.nodeFailure ? true : null,
-        migration: result == SimulateScenarioResult.migration ? true : null,
-        serverLeave: result == SimulateScenarioResult.serverLeave ? true : null,
-        switchCandidate: result == SimulateScenarioResult.switchCandidate ? true : null,
-      );
-    }
-  }
-
-  void _onTapSendData() async {
-    final result = await context.showSendDataDialog();
-    if (result == true) {
-      await widget.participant.publishData(
-        utf8.encode('This is a sample data message'),
-        reliable: true,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        borderRadius: BorderRadius.circular(8),
+        color: LKColors.surfaceAlt.withValues(alpha: 0.92),
+        border: Border.all(color: LKColors.border),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Wrap(
         alignment: WrapAlignment.center,
-        spacing: 6,
-        runSpacing: 6,
+        spacing: 4,
+        runSpacing: 4,
         children: [
-          IconButton(
-            onPressed: _unpublishAll,
-            icon: const Icon(Icons.cancel),
-            tooltip: 'Unpublish all',
-          ),
           if (participant.isMicrophoneEnabled())
             if (lkPlatformIs(PlatformType.android))
               IconButton(
                 onPressed: _disableAudio,
                 icon: const Icon(Icons.mic),
-                tooltip: 'mute audio',
+                tooltip: '静音麦克风',
               )
             else
               PopupMenuButton<MediaDevice>(
@@ -324,7 +253,7 @@ class _ControlsWidgetState extends State<ControlsWidget> {
                       onTap: isMuted ? _enableAudio : _disableAudio,
                       child: const ListTile(
                         leading: Icon(Icons.mic_off, color: Colors.white),
-                        title: Text('Mute Microphone'),
+                        title: Text('静音麦克风'),
                       ),
                     ),
                     if (_audioInputs != null)
@@ -353,18 +282,19 @@ class _ControlsWidgetState extends State<ControlsWidget> {
             IconButton(
               onPressed: _enableAudio,
               icon: const Icon(Icons.mic_off),
-              tooltip: 'un-mute audio',
+              tooltip: '取消静音',
             ),
           if (!lkPlatformIsMobile())
             PopupMenuButton<MediaDevice>(
               icon: const Icon(Icons.volume_up),
+              tooltip: '选择音频输出',
               itemBuilder: (BuildContext context) {
                 return [
                   const PopupMenuItem<MediaDevice>(
                     value: null,
                     child: ListTile(
                       leading: Icon(Icons.speaker, color: Colors.white),
-                      title: Text('Select Audio Output'),
+                      title: Text('选择音频输出设备'),
                     ),
                   ),
                   if (_audioOutputs != null)
@@ -396,7 +326,7 @@ class _ControlsWidgetState extends State<ControlsWidget> {
               icon: Icon(
                 _speakerphoneOn ? Icons.speaker_phone : Icons.phone_android,
               ),
-              tooltip: 'Switch SpeakerPhone',
+              tooltip: '切换扬声器',
             ),
           if (participant.isCameraEnabled())
             PopupMenuButton<MediaDevice>(
@@ -408,7 +338,7 @@ class _ControlsWidgetState extends State<ControlsWidget> {
                     onTap: _disableVideo,
                     child: const ListTile(
                       leading: Icon(Icons.videocam_off, color: Colors.white),
-                      title: Text('Disable Camera'),
+                      title: Text('关闭摄像头'),
                     ),
                   ),
                   if (_videoInputs != null)
@@ -437,26 +367,26 @@ class _ControlsWidgetState extends State<ControlsWidget> {
             IconButton(
               onPressed: _enableVideo,
               icon: const Icon(Icons.videocam_off),
-              tooltip: 'un-mute video',
+              tooltip: '开启摄像头',
             ),
           IconButton(
             icon: Icon(
               position == CameraPosition.back ? Icons.video_camera_back : Icons.video_camera_front,
             ),
             onPressed: () => _toggleCamera(),
-            tooltip: 'toggle camera',
+            tooltip: '切换摄像头',
           ),
           if (participant.isScreenShareEnabled())
             IconButton(
               icon: const Icon(Icons.monitor_outlined),
               onPressed: () => _disableScreenShare(),
-              tooltip: 'unshare screen (experimental)',
+              tooltip: '停止共享',
             )
           else
             IconButton(
               icon: const Icon(Icons.monitor),
               onPressed: () => _enableScreenShare(),
-              tooltip: 'share screen (experimental)',
+              tooltip: '共享屏幕',
             ),
           IconButton(
             onPressed: widget.onToggleMessagesPanel,
@@ -464,39 +394,19 @@ class _ControlsWidgetState extends State<ControlsWidget> {
               widget.showMessagesPanel ? Icons.mark_chat_unread : Icons.chat_bubble_outline,
               color: widget.showMessagesPanel ? Theme.of(context).colorScheme.primary : null,
             ),
-            tooltip: widget.showMessagesPanel ? 'hide messages' : 'show messages',
+            tooltip: widget.showMessagesPanel ? '收起聊天' : '聊天',
           ),
           IconButton(
             onPressed: _onTapDisconnect,
-            icon: const Icon(Icons.close_sharp),
-            tooltip: 'disconnect',
-          ),
-          IconButton(
-            onPressed: _onTapSendData,
-            icon: const Icon(Icons.message),
-            tooltip: 'send demo data',
-          ),
-          IconButton(
-            onPressed: _onTapUpdateSubscribePermission,
-            icon: const Icon(Icons.settings),
-            tooltip: 'Subscribe permission',
-          ),
-          IconButton(
-            onPressed: _onTapSimulateScenario,
-            icon: const Icon(Icons.bug_report),
-            tooltip: 'Simulate scenario',
-          ),
-          IconButton(
-            onPressed: _onTapRpcTest,
-            icon: const Icon(Icons.swap_horiz),
-            tooltip: 'RPC test',
+            style: IconButton.styleFrom(
+              backgroundColor: LKColors.destructiveDark.withValues(alpha: 0.16),
+              foregroundColor: LKColors.destructiveDark,
+            ),
+            icon: const Icon(Icons.call_end),
+            tooltip: '离开会议',
           ),
         ],
       ),
     );
-  }
-
-  void _onTapRpcTest() {
-    unawaited(showRpcTestSheet(context, widget.room, _rpcController));
   }
 }

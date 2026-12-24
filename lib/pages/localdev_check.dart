@@ -355,7 +355,7 @@ class _LocalDevCheckPageState extends State<LocalDevCheckPage> {
                               child: LayoutBuilder(
                                 builder: (ctx, constraints) => Icon(
                                   Icons.videocam_off,
-                                  color: LKColors.lkBlue,
+                                  color: LKColors.primaryBright,
                                   size: math.min(
                                         constraints.maxHeight,
                                         constraints.maxWidth,

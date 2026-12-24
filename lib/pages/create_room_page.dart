@@ -92,7 +92,7 @@ class _CreateRoomPageState extends State<CreateRoomPage> {
                   decoration: BoxDecoration(
                     color: LKColors.surface,
                     border: Border.all(color: LKColors.border),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -231,7 +231,7 @@ class _LabelRow extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                  color: LKColors.lkBlue, fontSize: 13),
+                  color: LKColors.textSecondary, fontSize: 13),
             ),
           ),
           Expanded(child: child),

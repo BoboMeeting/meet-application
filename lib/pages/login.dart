@@ -112,7 +112,27 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SvgPicture.asset('images/logo-dark.svg', width: 180),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SvgPicture.asset(
+                          'images/bobomeet_logo.svg',
+                          width: 44,
+                          height: 44,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'BoboMeet',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       '登录管理平台',
@@ -143,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
         decoration: BoxDecoration(
           color: LKColors.surface,
           border: Border.all(color: LKColors.border),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:livekit_example/models/room_models.dart';
@@ -15,6 +16,9 @@ import 'package:livekit_example/services/room_service.dart';
 import 'package:livekit_example/theme.dart';
 
 const _tag = 'Workbench';
+
+/// 登录后左侧导航的三个主标签。
+enum _WorkbenchTab { meeting, family, settings }
 
 /// 会议工作台（首页）：登录后展示当前用户的会议列表，可预约、加入。
 ///
@@ -32,6 +36,7 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
   bool _loading = true;
   String? _error;
   bool _showHistory = false;
+  _WorkbenchTab _tab = _WorkbenchTab.meeting;
 
   @override
   void initState() {
@@ -349,68 +354,8 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('会议工作台'),
-          leading: PopupMenuButton<String>(
-            tooltip: '设置',
-            onSelected: (value) {
-              if (value == 'test_local_device') {
-                unawaited(_openDeviceSettings());
-              } else if (value == 'livekit_connection_test') {
-                unawaited(_openConnectionCheck());
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'test_local_device',
-                child: Text('测试本地设备'),
-              ),
-              PopupMenuItem(
-                value: 'livekit_connection_test',
-                child: Text('livekit连接测试'),
-              ),
-            ],
-            icon: const Icon(Icons.settings_outlined),
-          ),
-          shape: const Border(
-            bottom: BorderSide(color: LKColors.border),
-          ),
-          actions: [
-            // 历史会议切换：固定宽度 + 左对齐，避免切换时按钮大小变化
-            SizedBox(
-              width: 150,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _showHistory = !_showHistory),
-                style: TextButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                ),
-                icon: Icon(
-                  _showHistory ? Icons.history : Icons.history_toggle_off,
-                  size: 18,
-                ),
-                label: Text(_showHistory ? '进行中' : '历史会议'),
-              ),
-            ),
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'logout') unawaited(_logout());
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'logout', child: Text('退出登录')),
-              ],
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.person_outline, size: 20),
-                  const SizedBox(width: 6),
-                  Text(AuthService.instance.user?.nickname ?? '未登录'),
-                  const Icon(Icons.arrow_drop_down, size: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
-        floatingActionButton: !_showHistory
+        // "预约会议" FAB 仅在"会议"标签且非历史视图时展示
+        floatingActionButton: _tab == _WorkbenchTab.meeting && !_showHistory
             ? FloatingActionButton.extended(
                 onPressed: _openCreatePage,
                 backgroundColor: LKColors.primary,
@@ -419,9 +364,243 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
                 label: const Text('预约会议'),
               )
             : null,
-        body: RefreshIndicator(
-          onRefresh: _loadRooms,
-          child: _buildBody(),
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Sidebar(
+              selected: _tab,
+              onSelect: (t) => setState(() => _tab = t),
+              onLogout: () => unawaited(_logout()),
+            ),
+            Expanded(
+              child: _buildTabPage(),
+            ),
+          ],
+        ),
+      );
+
+  /// 按当前标签返回对应页面。
+  Widget _buildTabPage() {
+    switch (_tab) {
+      case _WorkbenchTab.meeting:
+        return _buildMeetingPage();
+      case _WorkbenchTab.family:
+        return _buildFamilyPage();
+      case _WorkbenchTab.settings:
+        return _buildSettingsPage();
+    }
+  }
+
+  /// 会议页：页头（标题 + 进行中/历史切换 + 预约会议按钮）+ 会议列表。
+  Widget _buildMeetingPage() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _pageHeader(
+            title: '会议工作台',
+            subtitle:
+                '${_rooms.length} 场会议 · ${_rooms.where((r) => r.isInProgress).length} 场进行中',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SegToggle(
+                  showHistory: _showHistory,
+                  onChanged: (showHistory) =>
+                      setState(() => _showHistory = showHistory),
+                ),
+                const SizedBox(width: 16),
+                ElevatedButton.icon(
+                  onPressed: _openCreatePage,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('预约会议'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _loadRooms,
+              child: _buildBody(),
+            ),
+          ),
+        ],
+      );
+
+  /// 家庭页：占位内容（待开发模块）。
+  Widget _buildFamilyPage() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _pageHeader(title: '家庭', subtitle: '家庭空间 · 敬请期待'),
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.home_outlined,
+                    size: 72,
+                    color: LKColors.textSecondary.withValues(alpha: 0.4),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    '家庭空间',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: LKColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '该模块尚未开发，敬请期待',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: LKColors.textSecondary.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+
+  /// 设置页：账号 / 平台 / 调试分组 + 退出登录。
+  Widget _buildSettingsPage() {
+    final user = AuthService.instance.user;
+    final baseUrl = AuthService.instance.baseUrl ?? '未配置';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _pageHeader(title: '设置', subtitle: '账号与平台配置'),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SettingsGroup(
+                      title: '账号',
+                      children: [
+                        _SettingsRow(
+                          icon: Icons.person_outline,
+                          label: user?.nickname ?? '未登录',
+                          trailing: const Text(
+                            '已登录',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: LKColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _SettingsGroup(
+                      title: '平台',
+                      children: [
+                        _SettingsRow(
+                          icon: Icons.link,
+                          label: '管理平台地址',
+                          trailing: Text(
+                            baseUrl,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: LKColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _SettingsGroup(
+                      title: '调试',
+                      children: [
+                        _SettingsRow(
+                          icon: Icons.videocam_outlined,
+                          label: '测试本地设备',
+                          onTap: () => unawaited(_openDeviceSettings()),
+                        ),
+                        _SettingsRow(
+                          icon: Icons.tv_outlined,
+                          label: 'LiveKit 连接测试',
+                          onTap: () => unawaited(_openConnectionCheck()),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(_logout()),
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text('退出登录'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: LKColors.destructiveDark,
+                        side: BorderSide(
+                          color: LKColors.destructiveDark.withValues(alpha: 0.5),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 内容页通用页头：标题 + 副标题 + 可选右侧操作区。
+  Widget _pageHeader({
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+  }) =>
+      Container(
+        padding: const EdgeInsets.fromLTRB(28, 20, 28, 14),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: LKColors.border)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: LKColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing,
+          ],
         ),
       );
 
@@ -448,7 +627,7 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
     return ListView(
       // 即使内容不足也允许下拉刷新
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      padding: const EdgeInsets.fromLTRB(28, 20, 28, 96),
       children: [
         if (showBanner) ...[
           _InProgressBanner(
@@ -469,6 +648,364 @@ class _MeetingWorkbenchPageState extends State<MeetingWorkbenchPage> {
       ],
     );
   }
+}
+
+/// 左侧导航：品牌区 + 三个主标签 + 底部用户入口。
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.selected,
+    required this.onSelect,
+    required this.onLogout,
+  });
+
+  final _WorkbenchTab selected;
+  final ValueChanged<_WorkbenchTab> onSelect;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final nickname = AuthService.instance.user?.nickname ?? '未登录';
+    final initial = nickname.isEmpty ? '?' : nickname.substring(0, 1);
+
+    return Container(
+      width: 212,
+      decoration: const BoxDecoration(
+        color: LKColors.cardDark,
+        border: Border(right: BorderSide(color: LKColors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 品牌区
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+            child: Row(
+              children: [
+                SvgPicture.asset(
+                  'images/bobomeet_logo.svg',
+                  width: 32,
+                  height: 32,
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'BoboMeet',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // 主标签：会议 / 家庭 / 设置
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              children: [
+                _NavItem(
+                  icon: Icons.videocam_outlined,
+                  label: '会议',
+                  selected: selected == _WorkbenchTab.meeting,
+                  onTap: () => onSelect(_WorkbenchTab.meeting),
+                ),
+                const SizedBox(height: 4),
+                _NavItem(
+                  icon: Icons.home_outlined,
+                  label: '家庭',
+                  selected: selected == _WorkbenchTab.family,
+                  onTap: () => onSelect(_WorkbenchTab.family),
+                ),
+                const SizedBox(height: 4),
+                _NavItem(
+                  icon: Icons.settings_outlined,
+                  label: '设置',
+                  selected: selected == _WorkbenchTab.settings,
+                  onTap: () => onSelect(_WorkbenchTab.settings),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          // 底部用户入口（原右上角用户按钮移入此处）
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+            child: PopupMenuButton<String>(
+              onSelected: (v) {
+                if (v == 'logout') onLogout();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'logout', child: Text('退出登录')),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [LKColors.primary, LKColors.primaryBright],
+                        ),
+                      ),
+                      child: Text(
+                        initial,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nickname,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          const Text(
+                            '● 在线',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LKColors.emerald400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_drop_down,
+                      size: 20,
+                      color: LKColors.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 侧边栏导航项：选中态蓝色高亮 + 左侧指示条。
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected
+                  ? LKColors.primary.withValues(alpha: 0.18)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                if (selected) ...[
+                  Container(
+                    width: 3,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: LKColors.primaryBright,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected
+                      ? LKColors.primaryBright
+                      : LKColors.textSecondary,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: selected
+                        ? LKColors.textPrimary
+                        : LKColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// 进行中 / 历史会议 分段切换。
+class _SegToggle extends StatelessWidget {
+  const _SegToggle({required this.showHistory, required this.onChanged});
+
+  final bool showHistory;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: LKColors.surfaceAlt,
+          border: Border.all(color: LKColors.border),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _segButton(
+              '进行中',
+              selected: !showHistory,
+              onTap: () => onChanged(false),
+            ),
+            _segButton(
+              '历史会议',
+              selected: showHistory,
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+      );
+
+  Widget _segButton(
+    String label, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) =>
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? LKColors.primary.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color:
+                  selected ? LKColors.textPrimary : LKColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+}
+
+/// 设置页分组卡片：组标题 + 行列表。
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: LKColors.cardDark,
+          border: Border.all(color: LKColors.border),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: LKColors.textSecondary,
+                ),
+              ),
+            ),
+            ...children,
+          ],
+        ),
+      );
+}
+
+/// 设置页单行：图标 + 文案 + 可选尾注 / 箭头。
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.label,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: LKColors.border)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: LKColors.textSecondary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 14)),
+              ),
+              if (trailing != null) trailing!,
+              if (onTap != null) ...[
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: LKColors.textSecondary,
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
 }
 
 /// 进行中横幅：列表顶部强提醒当前正有一场会议进行。
